@@ -90,3 +90,12 @@ export function tx<T>(fn: () => T): T {
     throw e;
   }
 }
+
+/**
+ * After deleting user content: drop deleted terms from FTS index segments, then checkpoint and truncate the WAL.
+ * secure_delete zeroes freed pages in the main file, but old copies of the rows live on in the WAL until it's reset.
+ */
+export function purge() {
+  db.exec("INSERT INTO chunks_fts(chunks_fts) VALUES('optimize')");
+  db.exec("PRAGMA wal_checkpoint(TRUNCATE)");
+}
