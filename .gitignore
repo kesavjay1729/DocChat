@@ -1,0 +1,12 @@
+node_modules/
+.next/
+dist/
+*.db
+*.db-*
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+next-env.d.ts
+*.tsbuildinfo

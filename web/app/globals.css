@@ -1,0 +1,17 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  @apply bg-zinc-50 text-zinc-900 font-sans;
+}
+
+/* Markdown inside answers */
+.prose-answer table { @apply my-2 w-full border-collapse text-sm; }
+.prose-answer th, .prose-answer td { @apply border border-zinc-300 px-2 py-1 text-left align-top; }
+.prose-answer ul { @apply my-1 list-disc pl-5; }
+.prose-answer ol { @apply my-1 list-decimal pl-5; }
+.prose-answer p + p { @apply mt-2; }
