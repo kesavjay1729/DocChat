@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { Type } from "@google/genai";
 import { db, tx } from "./db.ts";
-import { embed, generate, generateJson } from "./gemini.ts";
+import { embed, generate, generateJson, FAST_MODEL } from "./gemini.ts";
 import { quoteInSource } from "./text.ts";
 
 type Hit = { id: number; document_id: string; name: string; version: number; page: number | null; text: string };
@@ -68,6 +68,7 @@ async function standalone(userId: string, question: string): Promise<string> {
   ).reverse();
   if (!history.length) return question;
   const out = await generate({
+    model: FAST_MODEL,
     contents: `Conversation:\n${history.map((m) => `${m.role}: ${m.content.slice(0, 1000)}`).join("\n")}\n\nFollow-up: ${question}`,
     config: {
       temperature: 0,
@@ -152,9 +153,11 @@ export async function answer(userId: string, question: string) {
     const now = new Date().toISOString();
     ins.run(userMsg, userId, "user", question, null, now);
     ins.run(botMsg, userId, "assistant", content, JSON.stringify({ status, citations }), now);
-    // Record every retrieved document, not just cited ones: the answer was shaped by all of them.
+    // Link the exchange to every document whose text it shows: cited by quote or by an [n] marker in the answer.
+    // (Linking every *retrieved* document made deleting one doc wipe unrelated answers.)
     const src = db.prepare("INSERT OR IGNORE INTO message_sources (message_id, document_id) VALUES (?, ?)");
-    for (const d of new Set(hits.map((h) => h.document_id))) {
+    const shown = new Set([...citations.map((c) => c.n), ...(content.match(/\[(\d+)\]/g) ?? []).map((m) => Number(m.slice(1, -1)))]);
+    for (const d of new Set([...shown].map((n) => hits[n - 1]?.document_id).filter(Boolean))) {
       src.run(userMsg, d);
       src.run(botMsg, d);
     }

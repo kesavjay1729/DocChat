@@ -4,29 +4,38 @@ const apiKey = process.env.GEMINI_API_KEY;
 if (!apiKey) throw new Error("GEMINI_API_KEY missing: copy .env.example to .env and set it");
 
 export const ai = new GoogleGenAI({ apiKey });
-export const CHAT_MODEL = process.env.GEMINI_MODEL ?? "gemini-2.5-flash";
+export const CHAT_MODEL = process.env.GEMINI_MODEL ?? "gemini-3.5-flash";
+// Cheap side tasks (query rewrite, document summary). Separate model = separate per-minute quota on the free tier.
+export const FAST_MODEL = process.env.GEMINI_FAST_MODEL ?? "gemini-3.5-flash-lite";
 const EMBED_MODEL = process.env.EMBED_MODEL ?? "gemini-embedding-001";
 export const EMBED_DIM = 768;
 
-async function retry<T>(fn: () => Promise<T>, tries = 4): Promise<T> {
+async function retry<T>(fn: () => Promise<T>, tries = 5): Promise<T> {
   for (let i = 0; ; i++) {
     try {
       return await fn();
     } catch (e: any) {
       const status = e?.status ?? e?.code;
-      const retryable = status === 429 || status >= 500 || /fetch failed|ECONNRESET/i.test(String(e?.message));
+      const msg = String(e?.message);
+      const retryable = status === 429 || status >= 500 || /fetch failed|ECONNRESET/i.test(msg);
       if (!retryable || i >= tries - 1) throw e;
-      await new Promise((r) => setTimeout(r, 1000 * 2 ** i + Math.random() * 500));
+      // Rate limits say how long to wait ("retry in 23.4s"); honour it, capped so a request can't hang forever.
+      const hinted = Number(msg.match(/retry in ([\d.]+)s/i)?.[1] ?? msg.match(/"retryDelay":"(\d+)s"/)?.[1]);
+      const wait = hinted ? Math.min(hinted + 1, 60) * 1000 : 1000 * 2 ** i;
+      console.warn(`gemini ${status ?? "network"} error, retry ${i + 1}/${tries - 1} in ${Math.round(wait / 1000)}s: ${msg.slice(0, 120)}`);
+      await new Promise((r) => setTimeout(r, wait + Math.random() * 500));
     }
   }
 }
 
-export async function generate(params: Omit<GenerateContentParameters, "model">): Promise<string> {
+type GenParams = Omit<GenerateContentParameters, "model"> & { model?: string };
+
+export async function generate(params: GenParams): Promise<string> {
   const res = await retry(() => ai.models.generateContent({ model: CHAT_MODEL, ...params }));
   return res.text ?? "";
 }
 
-export async function generateJson<T>(params: Omit<GenerateContentParameters, "model">): Promise<T> {
+export async function generateJson<T>(params: GenParams): Promise<T> {
   const text = await generate({ ...params, config: { ...params.config, responseMimeType: "application/json" } });
   return JSON.parse(text) as T;
 }

@@ -2,7 +2,7 @@ import express from "express";
 import cookieParser from "cookie-parser";
 import multer from "multer";
 import { extname } from "node:path";
-import { db, tx } from "./db.ts";
+import { db, tx, purge } from "./db.ts";
 import { signup, login, logout, me, requireUser } from "./auth.ts";
 import { ACCEPTED, startIngest } from "./ingest.ts";
 import { answer } from "./rag.ts";
@@ -51,7 +51,7 @@ app.delete("/api/documents/:id", requireUser, (req, res) => {
     return db.prepare("DELETE FROM documents WHERE id = ? AND user_id = ?").run(req.params.id, req.userId).changes > 0;
   });
   if (!found) return res.status(404).json({ error: "Not found" });
-  db.exec("INSERT INTO chunks_fts(chunks_fts) VALUES('optimize')"); // purge deleted terms from index segments
+  purge();
   res.json({ ok: true });
 });
 
@@ -75,13 +75,14 @@ app.post("/api/chat", requireUser, async (req, res) => {
 
 app.delete("/api/account", requireUser, (req, res) => {
   db.prepare("DELETE FROM users WHERE id = ?").run(req.userId); // cascades to sessions, documents, chunks, messages
-  db.exec("INSERT INTO chunks_fts(chunks_fts) VALUES('optimize')");
+  purge();
   res.clearCookie("sid").json({ ok: true });
 });
 
 app.use((err: any, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
   if (err?.code === "LIMIT_FILE_SIZE") return res.status(413).json({ error: "File too large (max 30 MB)" });
-  if (err?.status && err.status < 500) return res.status(err.status).json({ error: err.message });
+  if (err?.expose) return res.status(err.status ?? 400).json({ error: err.message }); // only errors we raised ourselves
+  if (err?.status === 429) return res.status(503).json({ error: "The AI service is busy (rate limit). Please wait a minute and try again." });
   console.error(err);
   res.status(500).json({ error: "Something went wrong. Please try again." });
 });
