@@ -255,7 +255,9 @@ function Chat({ messages, setMessages, hasDocs, onError }: {
   const [q, setQ] = useState("");
   const [busy, setBusy] = useState(false);
   const end = useRef<HTMLDivElement>(null);
-  useEffect(() => end.current?.scrollIntoView({ behavior: "smooth" }), [messages, busy]);
+  useEffect(() => {
+    end.current?.scrollIntoView({ behavior: "smooth" }); // braces: newer browsers return a Promise here, which React rejects
+  }, [messages, busy]);
 
   async function send(e?: React.FormEvent) {
     e?.preventDefault();
@@ -292,7 +294,7 @@ function Chat({ messages, setMessages, hasDocs, onError }: {
           </div>
         )}
         {messages.map((m) => (m.role === "user" ? (
-          <div key={m.id} className="ml-auto max-w-2xl rounded-lg bg-zinc-900 px-3 py-2 text-white">{m.content}</div>
+          <div key={m.id} className="ml-auto w-fit max-w-2xl rounded-lg bg-zinc-900 px-3 py-2 text-white">{m.content}</div>
         ) : (
           <Answer key={m.id} m={m} />
         )))}
