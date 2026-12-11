@@ -14,7 +14,7 @@ npm run dev                 # API on :4000, web on http://localhost:3000
 
 Tests (pure logic, no key needed): `npm test`.
 
-**Models.** Defaults: `gemini-3.5-flash` for PDF transcription and answers, `gemini-3.5-flash-lite` for query rewriting and document summaries, `gemini-embedding-001` for embeddings. All are overridable in `.env`. On the **free tier**, `gemini-3.5-flash` allows about 5 requests/minute and 20/day, which one PDF plus a handful of questions uses up; rate-limited calls are retried after the delay Google asks for, and the user sees "AI service busy" if it still fails. With a free key, set `GEMINI_MODEL=gemini-3.5-flash-lite` (faster, much higher limits, slightly weaker). The quote check protects answer quality either way: a weaker model gets refused more, not wrong more.
+**Models.** Default is `gemini-3.5-flash-lite` for everything (transcription, answers, query rewriting, summaries) and `gemini-embedding-001` for embeddings, so the app works on a **free** Gemini key: in testing it read a 3-page PDF in ~6 s and answered in ~2 s. The stronger `gemini-3.5-flash` is opt-in with a paid key (`GEMINI_MODEL=gemini-3.5-flash` for transcription and answers, `GEMINI_FAST_MODEL` for the side calls); on the free tier it allows only ~5 requests/minute and 20/day, which one PDF plus a few questions uses up. Rate-limited calls are retried after the delay Google asks for; if that still fails the user sees "AI service busy". The quote check keeps the lighter model safe: when it's weaker it gets refused more, not wrong more.
 
 ## How it works
 

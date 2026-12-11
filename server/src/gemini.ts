@@ -4,8 +4,8 @@ const apiKey = process.env.GEMINI_API_KEY;
 if (!apiKey) throw new Error("GEMINI_API_KEY missing: copy .env.example to .env and set it");
 
 export const ai = new GoogleGenAI({ apiKey });
-export const CHAT_MODEL = process.env.GEMINI_MODEL ?? "gemini-3.5-flash";
-// Cheap side tasks (query rewrite, document summary). Separate model = separate per-minute quota on the free tier.
+export const CHAT_MODEL = process.env.GEMINI_MODEL ?? "gemini-3.5-flash-lite";
+// Side tasks (query rewrite, document summary). Lite by default; kept separate so a paid setup can upgrade CHAT_MODEL alone.
 export const FAST_MODEL = process.env.GEMINI_FAST_MODEL ?? "gemini-3.5-flash-lite";
 const EMBED_MODEL = process.env.EMBED_MODEL ?? "gemini-embedding-001";
 export const EMBED_DIM = 768;
