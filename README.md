@@ -44,7 +44,7 @@ Tests (pure logic, no key needed): `npm test`.
 - **SQLite + brute-force vector search.** Zero infrastructure, one-command start, and exact (not approximate) search. Fine up to roughly 100k chunks per user; beyond that, move to sqlite-vec or Postgres + pgvector.
 - **No streaming.** Verification needs the whole answer before showing it. Answers take a few seconds.
 
-## Not built (and why)
+## Not built
 
 - **Multiple conversations, sharing, teams**: not needed to answer questions about your own documents; single thread per user with "Clear".
 - **Original-file viewer / highlight in PDF**: would require storing the original files, which conflicts with "delete means gone" and privacy. Citations show the quote, document, version and page instead.
@@ -63,7 +63,7 @@ Tests (pure logic, no key needed): `npm test`.
 
 ## AI setup
 
-Built with Claude Code. Project instructions are in [`CLAUDE.md`](CLAUDE.md): the five non-negotiables from the user research are written there so the assistant can't trade them away while "fixing" something.
+Project instructions are in [`CLAUDE.md`](CLAUDE.md): the five non-negotiables from the user research are written there so the assistant can't trade them away while "fixing" something.
 
 **Where the AI was wrong, and how it was caught.** To make "delete means gone" safe, the AI's first version linked each chat answer to *every document retrieved* for it, reasoning that all of them shaped the answer. It sounded cautious. In an end-to-end test (upload a policy PDF and a handbook, ask about each, delete the PDF) the chat history came back empty: deleting one document had wiped the unrelated handbook answers too, because with few documents every document gets retrieved for every question. Fixed in `rag.ts`: an answer is linked only to documents whose text it actually shows (verified quotes and `[n]` markers). The same test also caught deleted text surviving in SQLite's WAL file despite `secure_delete`, fixed with a checkpoint-and-truncate after deletes.
 
